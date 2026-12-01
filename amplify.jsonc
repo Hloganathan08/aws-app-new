@@ -1,0 +1,14 @@
+{
+  "name": "aws-app-new",
+  // Plain HTML site: no package.json, so there is nothing to install or build.
+  // "true" is a shell no-op; Amplify serves the files in public/ as-is.
+  "deploy": {
+    "install": "true",
+    "build": "true",
+    "output_directory": "public"
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}
