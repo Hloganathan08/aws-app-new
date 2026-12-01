@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dallas 1B1B Finder</title>
+<meta name="description" content="Search and compare 1 bedroom, 1 bath apartments around Dallas in one place.">
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --surface-2: #efede8;
+    --text: #1c1b19;
+    --muted: #6b6760;
+    --border: #dedad2;
+    --accent: #0f6e5c;
+    --accent-text: #ffffff;
+    --accent-soft: #e1f0ec;
+    --warn: #a14b14;
+    --star: #c2410c;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141413; --surface: #1d1c1a; --surface-2: #272522; --text: #ece9e3;
+      --muted: #a39e95; --border: #34312d; --accent: #3fb59b; --accent-text: #0b1a17;
+      --accent-soft: #173029; --warn: #e8955a; --star: #fb923c;
+      --shadow: 0 1px 2px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141413; --surface: #1d1c1a; --surface-2: #272522; --text: #ece9e3;
+    --muted: #a39e95; --border: #34312d; --accent: #3fb59b; --accent-text: #0b1a17;
+    --accent-soft: #173029; --warn: #e8955a; --star: #fb923c;
+    --shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+  header { padding: 28px 0 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; }
+  .brand svg { color: var(--accent); }
+  header p { color: var(--muted); margin: 6px 0 0; max-width: 640px; }
+
+  .layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; padding: 20px 0 48px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  /* Filters */
+  aside {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: var(--shadow); align-self: start; position: sticky; top: 16px;
+  }
+  @media (max-width: 860px) { aside { position: static; } }
+  aside h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 14px; }
+  .field { margin-bottom: 16px; }
+  .field > label, .field > .label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  input[type="search"], select {
+    width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font: inherit;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .range-val { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
+  .checks label { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 3px 0; cursor: pointer; }
+  .checks input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 5px 10px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    padding: 8px 12px; border-radius: 9px; font: inherit; font-size: 14px; cursor: pointer; text-decoration: none;
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .btn:hover { filter: brightness(.97); }
+  .reset { width: 100%; }
+
+  /* Toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .count { font-weight: 600; }
+  .count span { color: var(--muted); font-weight: 400; }
+  .toolbar-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .toolbar select { width: auto; }
+
+  .notice {
+    background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 16px;
+  }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
+  }
+  .photo {
+    height: 130px; position: relative; display: flex; align-items: flex-end; padding: 10px;
+    color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+  .fav {
+    position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%;
+    border: 0; background: rgba(255,255,255,.9); color: #555; cursor: pointer; display: grid; place-items: center;
+  }
+  .fav[aria-pressed="true"] { color: var(--star); }
+  .card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .price { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .price small { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .name { font-weight: 600; }
+  .meta { color: var(--muted); font-size: 13.5px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .tag { font-size: 12px; background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
+  .total { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 8px; margin-top: auto; }
+  .total b { color: var(--text); }
+  .card-actions { display: flex; gap: 8px; padding: 0 14px 14px; }
+  .card-actions .btn { flex: 1; font-size: 13px; padding: 7px 8px; }
+
+  .empty { text-align: center; padding: 48px 16px; color: var(--muted); background: var(--surface); border-radius: var(--radius); border: 1px dashed var(--border); }
+
+  /* External search links */
+  .external { margin-top: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .external h2 { margin: 0 0 4px; font-size: 17px; }
+  .external p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .ext-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Dialog */
+  dialog {
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text);
+    max-width: 520px; width: calc(100% - 32px); padding: 0;
+  }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg-body { padding: 20px; }
+  .dlg-body h3 { margin: 0 0 4px; }
+  .dlg-body table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  .dlg-body td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .dlg-body td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 0 20px 20px; flex-wrap: wrap; }
+  footer { color: var(--muted); font-size: 13px; padding: 0 0 32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01"/></svg>
+      Dallas 1B1B Finder
+    </div>
+    <p>Every 1 bed / 1 bath apartment around Dallas in one place. Filter by budget, neighborhood and must-haves, save favorites, and see the real monthly cost.</p>
+  </header>
+
+  <div class="layout">
+    <aside aria-label="Filters">
+      <h2>Filters</h2>
+
+      <div class="field">
+        <label for="q">Search</label>
+        <input id="q" type="search" placeholder="Name, street, amenity…">
+      </div>
+
+      <div class="field">
+        <label for="maxRent">Max rent: <span class="range-val" id="maxRentVal"></span></label>
+        <input id="maxRent" type="range" min="900" max="2600" step="50" value="1600">
+      </div>
+
+      <div class="field">
+        <div class="label">Area</div>
+        <div class="chips" id="areaChips"></div>
+      </div>
+
+      <div class="field checks">
+        <div class="label">Must have</div>
+        <label><input type="checkbox" data-need="pets"> Pet friendly</label>
+        <label><input type="checkbox" data-need="washer"> In-unit washer/dryer</label>
+        <label><input type="checkbox" data-need="parking"> Parking included</label>
+        <label><input type="checkbox" data-need="gym"> Fitness center</label>
+        <label><input type="checkbox" data-need="pool"> Pool</label>
+        <label><input type="checkbox" data-need="dart"> Near DART rail</label>
+      </div>
+
+      <div class="field">
+        <label for="minSqft">Min size</label>
+        <select id="minSqft">
+          <option value="0">Any size</option>
+          <option value="600">600+ sq ft</option>
+          <option value="700">700+ sq ft</option>
+          <option value="800">800+ sq ft</option>
+        </select>
+      </div>
+
+      <div class="field checks">
+        <label><input type="checkbox" id="favOnly"> Show favorites only</label>
+      </div>
+
+      <button class="btn reset" id="reset" type="button">Reset filters</button>
+    </aside>
+
+    <main>
+      <div class="notice">
+        <strong>Sample listings.</strong> These are placeholder apartments so you can try the page. Hook up a real listings feed (see the <code>LISTINGS</code> array in the code), or use the "Search real listings" links below.
+      </div>
+
+      <div class="toolbar">
+        <div class="count" id="count" aria-live="polite"></div>
+        <div class="toolbar-right">
+          <label for="sort" class="meta">Sort</label>
+          <select id="sort">
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="total-asc">Total monthly cost</option>
+            <option value="sqft-desc">Largest first</option>
+            <option value="ppsf-asc">Best $/sq ft</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <section class="external" aria-labelledby="extTitle">
+        <h2 id="extTitle">Search real listings</h2>
+        <p>Opens each site with a 1 bed / 1 bath search near Dallas, using your max rent and area where the site supports it.</p>
+        <div class="ext-links" id="extLinks"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer>Tip: before you sign, ask each property about application fees, admin fees, and required renter's insurance. Those add up.</footer>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-body" id="dlgBody"></div>
+  <div class="dlg-actions" id="dlgActions"></div>
+</dialog>
+
+<script>
+// ---------------------------------------------------------------
+// SAMPLE DATA: replace with real listings from an API or your own list.
+// Each listing: id, name, address, area, rent, sqft, fees (monthly extras),
+// amenities (pets, washer, parking, gym, pool, dart), available, phone, url
+// ---------------------------------------------------------------
+const LISTINGS = [
+  { id: 1,  name: "The Maple Row",        address: "Maple Ave",           area: "Uptown",          rent: 1695, sqft: 720, fees: 95,  pets: true,  washer: true,  parking: false, gym: true,  pool: true,  dart: true,  available: "Now" },
+  { id: 2,  name: "Elm Street Lofts",     address: "Elm St",              area: "Deep Ellum",      rent: 1450, sqft: 680, fees: 80,  pets: true,  washer: true,  parking: false, gym: false, pool: false, dart: true,  available: "Jan 1" },
+  { id: 3,  name: "Bishop Commons",       address: "N Bishop Ave",        area: "Bishop Arts",     rent: 1325, sqft: 640, fees: 70,  pets: true,  washer: false, parking: true,  gym: false, pool: false, dart: false, available: "Now" },
+  { id: 4,  name: "Greenville Courts",    address: "Lower Greenville Ave",area: "Lower Greenville",rent: 1250, sqft: 610, fees: 65,  pets: false, washer: false, parking: true,  gym: true,  pool: true,  dart: false, available: "Dec 15" },
+  { id: 5,  name: "Cedar Springs Place",  address: "Cedar Springs Rd",    area: "Oak Lawn",        rent: 1395, sqft: 700, fees: 85,  pets: true,  washer: true,  parking: true,  gym: true,  pool: true,  dart: false, available: "Now" },
+  { id: 6,  name: "Knox Terrace",         address: "Knox St",             area: "Knox-Henderson",  rent: 1875, sqft: 760, fees: 110, pets: true,  washer: true,  parking: true,  gym: true,  pool: true,  dart: true,  available: "Feb 1" },
+  { id: 7,  name: "Lakeside Glen",        address: "Abrams Rd",           area: "Lake Highlands",  rent: 1095, sqft: 650, fees: 55,  pets: true,  washer: false, parking: true,  gym: false, pool: true,  dart: true,  available: "Now" },
+  { id: 8,  name: "Legacy Park Flats",    address: "Legacy Dr",           area: "Plano",           rent: 1395, sqft: 790, fees: 75,  pets: true,  washer: true,  parking: true,  gym: true,  pool: true,  dart: false, available: "Jan 15" },
+  { id: 9,  name: "Canal Walk",           address: "O'Connor Blvd",       area: "Las Colinas",     rent: 1350, sqft: 745, fees: 80,  pets: true,  washer: true,  parking: true,  gym: true,  pool: true,  dart: true,  available: "Now" },
+  { id: 10, name: "Arapaho Station",      address: "Arapaho Rd",          area: "Richardson",      rent: 1150, sqft: 700, fees: 60,  pets: false, washer: true,  parking: true,  gym: true,  pool: true,  dart: true,  available: "Dec 20" },
+  { id: 11, name: "Belt Line Residences", address: "Belt Line Rd",        area: "Addison",         rent: 1275, sqft: 715, fees: 70,  pets: true,  washer: false, parking: true,  gym: true,  pool: true,  dart: false, available: "Now" },
+  { id: 12, name: "Design District Yard", address: "Dragon St",           area: "Design District", rent: 1595, sqft: 690, fees: 100, pets: true,  washer: true,  parking: false, gym: true,  pool: true,  dart: false, available: "Jan 1" },
+  { id: 13, name: "Victory Tower",        address: "Victory Ave",         area: "Victory Park",    rent: 2150, sqft: 810, fees: 140, pets: true,  washer: true,  parking: true,  gym: true,  pool: true,  dart: true,  available: "Now" },
+  { id: 14, name: "Garland Oaks",         address: "Forest Ln",           area: "Garland",         rent: 995,  sqft: 630, fees: 50,  pets: true,  washer: false, parking: true,  gym: false, pool: true,  dart: true,  available: "Now" },
+  { id: 15, name: "Swiss Avenue Manor",   address: "Swiss Ave",           area: "Old East Dallas", rent: 1175, sqft: 660, fees: 60,  pets: false, washer: false, parking: true,  gym: false, pool: false, dart: false, available: "Jan 10" },
+  { id: 16, name: "Trinity Groves Lofts", address: "Singleton Blvd",      area: "West Dallas",     rent: 1495, sqft: 705, fees: 90,  pets: true,  washer: true,  parking: true,  gym: true,  pool: false, dart: false, available: "Now" },
+];
+
+const AMENITY_LABELS = {
+  pets: "Pets OK", washer: "W/D in unit", parking: "Parking", gym: "Gym", pool: "Pool", dart: "Near DART",
+};
+// Rough estimates for the "real monthly cost" line. Adjust to your situation.
+const EST_UTILITIES = 120;   // electric + water/trash for a 1B1B
+const EST_INTERNET  = 60;
+const PARKING_COST  = 75;    // added when parking is NOT included
+
+const AREA_COLORS = ["#0f6e5c","#2563eb","#9333ea","#c2410c","#0891b2","#be185d","#4d7c0f","#b45309"];
+
+// ---------------- State ----------------
+const state = {
+  q: "", maxRent: 1600, areas: new Set(), needs: new Set(), minSqft: 0,
+  favOnly: false, sort: "price-asc", favs: loadFavs(),
+};
+
+function loadFavs() {
+  try { return new Set(JSON.parse(localStorage.getItem("dallas1b1b-favs") || "[]")); }
+  catch { return new Set(); }
+}
+function saveFavs() {
+  try { localStorage.setItem("dallas1b1b-favs", JSON.stringify([...state.favs])); } catch {}
+}
+
+// ---------------- Helpers ----------------
+const $ = (s) => document.querySelector(s);
+const money = (n) => "$" + n.toLocaleString("en-US");
+const totalCost = (l) => l.rent + l.fees + EST_UTILITIES + EST_INTERNET + (l.parking ? 0 : PARKING_COST);
+const areas = [...new Set(LISTINGS.map((l) => l.area))].sort();
+const areaColor = (a) => AREA_COLORS[areas.indexOf(a) % AREA_COLORS.length];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+// ---------------- Filtering ----------------
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  let list = LISTINGS.filter((l) => {
+    if (l.rent > state.maxRent) return false;
+    if (state.areas.size && !state.areas.has(l.area)) return false;
+    for (const n of state.needs) if (!l[n]) return false;
+    if (l.sqft < state.minSqft) return false;
+    if (state.favOnly && !state.favs.has(l.id)) return false;
+    if (q) {
+      const hay = [l.name, l.address, l.area, ...Object.keys(AMENITY_LABELS).filter((k) => l[k]).map((k) => AMENITY_LABELS[k])]
+        .join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const sorters = {
+    "price-asc": (a, b) => a.rent - b.rent,
+    "price-desc": (a, b) => b.rent - a.rent,
+    "total-asc": (a, b) => totalCost(a) - totalCost(b),
+    "sqft-desc": (a, b) => b.sqft - a.sqft,
+    "ppsf-asc": (a, b) => a.rent / a.sqft - b.rent / b.sqft,
+  };
+  return list.sort(sorters[state.sort]);
+}
+
+// ---------------- Rendering ----------------
+function renderAreas() {
+  $("#areaChips").innerHTML = areas.map((a) =>
+    `<button type="button" class="chip" data-area="${esc(a)}" aria-pressed="${state.areas.has(a)}">${esc(a)}</button>`
+  ).join("");
+}
+
+function render() {
+  $("#maxRentVal").textContent = money(state.maxRent);
+  const list = filtered();
+  $("#count").innerHTML = `${list.length} apartment${list.length === 1 ? "" : "s"} <span>· 1 bed / 1 bath · Dallas area</span>`;
+
+  if (!list.length) {
+    $("#grid").innerHTML = `<div class="empty" style="grid-column:1/-1">
+      <p><strong>No matches.</strong> Try raising your max rent or removing a must-have.</p></div>`;
+  } else {
+    $("#grid").innerHTML = list.map((l) => {
+      const c = areaColor(l.area);
+      const tags = Object.keys(AMENITY_LABELS).filter((k) => l[k]).map((k) => `<span class="tag">${AMENITY_LABELS[k]}</span>`).join("");
+      const fav = state.favs.has(l.id);
+      return `<article class="card">
+        <div class="photo" style="background:linear-gradient(135deg, ${c}, ${c}99)">
+          ${esc(l.area)}
+          <button class="fav" type="button" data-fav="${l.id}" aria-pressed="${fav}" aria-label="${fav ? "Remove from" : "Add to"} favorites">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${fav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="price">${money(l.rent)}<small> /mo</small></div>
+          <div class="name">${esc(l.name)}</div>
+          <div class="meta">${esc(l.address)} · ${l.sqft} sq ft · 1 bd / 1 ba</div>
+          <div class="meta">Available: ${esc(l.available)}</div>
+          <div class="tags">${tags}</div>
+          <div class="total">Est. total: <b>${money(totalCost(l))}/mo</b> with fees &amp; utilities</div>
+        </div>
+        <div class="card-actions">
+          <button class="btn" type="button" data-details="${l.id}">Cost breakdown</button>
+          <a class="btn primary" target="_blank" rel="noopener"
+             href="https://www.google.com/maps/search/${encodeURIComponent(l.address + ", " + l.area + ", TX")}">Map</a>
+        </div>
+      </article>`;
+    }).join("");
+  }
+  renderExternal();
+}
+
+function renderExternal() {
+  const max = state.maxRent;
+  const area = state.areas.size === 1 ? [...state.areas][0] : "Dallas";
+  const q = encodeURIComponent(`1 bedroom 1 bath apartments ${area} TX under $${max}`);
+  const links = [
+    ["Craigslist", `https://dallas.craigslist.org/search/apa?min_bedrooms=1&max_bedrooms=1&min_bathrooms=1&max_bathrooms=1&max_price=${max}`],
+    ["Apartments.com", `https://www.apartments.com/dallas-tx/1-bedrooms/`],
+    ["Zillow", `https://www.zillow.com/dallas-tx/rentals/`],
+    ["Google Maps", `https://www.google.com/maps/search/${encodeURIComponent("1 bedroom apartments " + area + " TX")}`],
+    ["Google", `https://www.google.com/search?q=${q}`],
+  ];
+  $("#extLinks").innerHTML = links.map(([n, u]) =>
+    `<a class="btn" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("");
+}
+
+function showDetails(id) {
+  const l = LISTINGS.find((x) => x.id === id);
+  const rows = [
+    ["Base rent", l.rent],
+    ["Fees (trash, pest, amenities)", l.fees],
+    ["Utilities (estimate)", EST_UTILITIES],
+    ["Internet (estimate)", EST_INTERNET],
+    ["Parking", l.parking ? 0 : PARKING_COST],
+  ];
+  const income = totalCost(l) * 3;
+  $("#dlgBody").innerHTML = `
+    <h3>${esc(l.name)}</h3>
+    <div class="meta">${esc(l.address)}, ${esc(l.area)} · ${l.sqft} sq ft · ${money(Math.round(l.rent / l.sqft * 100) / 100)}/sq ft</div>
+    <table>
+      ${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v ? money(v) : "Included"}</td></tr>`).join("")}
+      <tr><td><b>Estimated total</b></td><td><b>${money(totalCost(l))}/mo</b></td></tr>
+    </table>
+    <p class="meta">Most Dallas properties want a gross monthly income of about 3× rent. For this one, that's roughly <b>${money(l.rent * 3)}/mo</b> (${money(l.rent * 36)}/yr).</p>`;
+  $("#dlgActions").innerHTML = `
+    <button class="btn" type="button" data-fav="${l.id}">${state.favs.has(l.id) ? "Unsave" : "Save"}</button>
+    <button class="btn primary" type="button" id="dlgClose">Close</button>`;
+  $("#dlg").showModal();
+}
+
+// ---------------- Events ----------------
+$("#q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+$("#maxRent").addEventListener("input", (e) => { state.maxRent = +e.target.value; render(); });
+$("#minSqft").addEventListener("change", (e) => { state.minSqft = +e.target.value; render(); });
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
+$("#favOnly").addEventListener("change", (e) => { state.favOnly = e.target.checked; render(); });
+document.querySelectorAll("[data-need]").forEach((cb) =>
+  cb.addEventListener("change", () => {
+    cb.checked ? state.needs.add(cb.dataset.need) : state.needs.delete(cb.dataset.need);
+    render();
+  }));
+
+$("#areaChips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-area]"); if (!b) return;
+  const a = b.dataset.area;
+  state.areas.has(a) ? state.areas.delete(a) : state.areas.add(a);
+  renderAreas(); render();
+});
+
+document.addEventListener("click", (e) => {
+  const fav = e.target.closest("[data-fav]");
+  if (fav) {
+    const id = +fav.dataset.fav;
+    state.favs.has(id) ? state.favs.delete(id) : state.favs.add(id);
+    saveFavs(); render();
+    if ($("#dlg").open) showDetails(id);
+    return;
+  }
+  const det = e.target.closest("[data-details]");
+  if (det) { showDetails(+det.dataset.details); return; }
+  if (e.target.id === "dlgClose") $("#dlg").close();
+});
+
+$("#reset").addEventListener("click", () => {
+  Object.assign(state, { q: "", maxRent: 1600, minSqft: 0, favOnly: false, sort: "price-asc" });
+  state.areas.clear(); state.needs.clear();
+  $("#q").value = ""; $("#maxRent").value = 1600; $("#minSqft").value = "0"; $("#sort").value = "price-asc";
+  $("#favOnly").checked = false;
+  document.querySelectorAll("[data-need]").forEach((cb) => (cb.checked = false));
+  renderAreas(); render();
+});
+
+renderAreas();
+render();
+</script>
+</body>
+</html>
